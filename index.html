@@ -2255,20 +2255,36 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
     if(gmailBtn) {
       gmailBtn.addEventListener('click', function(e) {
         e.preventDefault();
-        
+
         const email = "i.am.rethoy@gmail.com";
         const subject = "Project Inquiry";
         const body = "Hi Rethoy,\n\nI would like to discuss a project with you.\n\n";
-        
+
         const isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
-        
+
+        let destinationUrl;
         if (isMobile) {
           // মোবাইলে: Gmail অ্যাপ বা ডিফল্ট মেইল অ্যাপ ওপেন হবে
-          window.location.href = `mailto:${email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+          destinationUrl = `mailto:${email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
         } else {
           // ডেস্কটপে: ব্রাউজারে Gmail-এর Compose পেজ নতুন ট্যাবে ওপেন হবে
-          const gmailWebLink = `https://mail.google.com/mail/?view=cm&fs=1&to=${email}&su=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-          window.open(gmailWebLink, '_blank');
+          destinationUrl = `https://mail.google.com/mail/?view=cm&fs=1&to=${email}&su=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+        }
+
+        // GTM-এর auto "Link Click" listener e.preventDefault() এর কারণে এই ক্লিক
+        // ধরতে পারে না, তাই এখানে ম্যানুয়ালি একটা custom event dataLayer-এ push করা হচ্ছে।
+        window.dataLayer = window.dataLayer || [];
+        window.dataLayer.push({
+          event: 'gmail_click',
+          click_text: 'Gmail',
+          click_url: destinationUrl,
+          click_method: isMobile ? 'mailto_app' : 'gmail_web'
+        });
+
+        if (isMobile) {
+          window.location.href = destinationUrl;
+        } else {
+          window.open(destinationUrl, '_blank');
         }
       });
     }
